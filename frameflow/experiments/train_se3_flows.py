@@ -88,7 +88,9 @@ class Experiment:
         trainer.fit(
             model=self._module,
             datamodule=self._datamodule,
-            ckpt_path=self._exp_cfg.warm_start
+            # [FrameFlow-Lab] For trusted checkpoint loading
+            ckpt_path=self._exp_cfg.warm_start,
+            weights_only=False,
         )
 
 

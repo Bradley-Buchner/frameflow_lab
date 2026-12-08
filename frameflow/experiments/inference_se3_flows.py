@@ -53,6 +53,7 @@ class EvalRunner:
         # Read checkpoint and initialize module.
         self._flow_module = FlowModule.load_from_checkpoint(
             checkpoint_path=ckpt_path,
+            weights_only=False,  # [FrameFlow-Lab] For trusted checkpoint loading
             cfg=self._cfg,
         )
         log.info(pl.utilities.model_summary.ModelSummary(self._flow_module))
