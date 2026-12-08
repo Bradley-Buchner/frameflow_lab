@@ -7,11 +7,23 @@ import string
 import pickle
 import os
 import torch
-from torch_scatter import scatter_add, scatter
 from Bio.PDB.Chain import Chain
 from data import protein
 import dataclasses
 from Bio import PDB
+
+# [FrameFlow-Lab] Fallback for `from torch_scatter import scatter_add, scatter`
+try:
+    from torch_scatter import scatter_add, scatter
+except ImportError:
+    def scatter_add(src, index, dim=0):
+        out = src.new_zeros((int(index.max()) + 1,) + src.shape[1:])
+        return out.index_add_(0, index, src)
+
+    def scatter(src, index, dim=0, reduce="mean"):
+        assert reduce == "mean"
+        counts = torch.bincount(index).clamp(min=1).to(src.dtype)
+        return scatter_add(src, index) / counts.view(-1, *[1] * (src.dim() - 1))
 
 Rigid = ru.Rigid
 Protein = protein.Protein
