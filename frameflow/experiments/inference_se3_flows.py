@@ -89,11 +89,13 @@ class EvalRunner:
             raise ValueError(f'Unknown task {self._infer_cfg.task}')
         dataloader = torch.utils.data.DataLoader(
             eval_dataset, batch_size=1, shuffle=False, drop_last=False)
-        trainer = Trainer(
-            accelerator="gpu",
-            strategy="ddp",
-            devices=devices,
-        )
+        # [FrameFlow-Lab] Single MPS/CPU device support
+        if torch.cuda.is_available():
+            trainer = Trainer(accelerator="gpu", strategy="ddp", devices=devices)
+        else:
+            trainer = Trainer(
+                accelerator="mps" if torch.backends.mps.is_available() else "cpu",
+                devices=1)
         trainer.predict(self._flow_module, dataloaders=dataloader)
 
 

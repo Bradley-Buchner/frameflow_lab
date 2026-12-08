@@ -75,9 +75,10 @@ def _process_csv_row(processed_file_path):
     }
     chain_feats = data_transforms.atom37_to_frames(chain_feats)
     rigids_1 = rigid_utils.Rigid.from_tensor_4x4(chain_feats['rigidgroups_gt_frames'])[:, 0]
-    rotmats_1 = rigids_1.get_rots().get_rot_mats()
-    trans_1 = rigids_1.get_trans()
-    res_plddt = processed_feats['b_factors'][:, 1]
+    # [FrameFlow-Lab] Mac GPU (MPS) has no float64
+    rotmats_1 = rigids_1.get_rots().get_rot_mats().float()
+    trans_1 = rigids_1.get_trans().float()
+    res_plddt = processed_feats['b_factors'][:, 1].astype('float32')
     res_mask = torch.tensor(processed_feats['bb_mask']).int()
 
     # Re-number residue indices for each chain such that it starts from 1.

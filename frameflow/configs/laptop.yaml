@@ -1,0 +1,39 @@
+# For FrameFlow-Lab operations on an Apple-silicon device
+defaults:
+  - base
+  - _self_
+
+data:
+  loader:
+    num_workers: 0
+  sampler:
+    max_batch_size: 16
+
+# Validation
+shared:
+  samples_per_eval_length: 2
+  num_eval_lengths: 6
+
+experiment:
+  num_devices: 1
+  wandb:
+    offline: true
+  trainer:
+    accelerator: mps
+    strategy: auto
+    accumulate_grad_batches: 1
+    max_epochs: 1000
+    check_val_every_n_epoch: null
+    val_check_interval: 1000
+    num_sanity_val_steps: 0
+  checkpointer:
+    monitor: null
+    save_top_k: 1
+
+pdb_dataset:
+  csv_path: ../data/work/processed/metadata.csv
+  filter:
+    min_num_res: 20
+    max_num_res: 80
+    max_coil_percent: 1.0
+    rog_quantile: 1.0

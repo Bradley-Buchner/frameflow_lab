@@ -82,7 +82,8 @@ class Experiment:
             use_distributed_sampler=False,
             enable_progress_bar=True,
             enable_model_summary=True,
-            devices=self._train_device_ids,
+            # [FrameFlow-Lab] MPS/CPU need int
+            devices=self._train_device_ids if torch.cuda.is_available() else 1,
         )
         trainer.fit(
             model=self._module,

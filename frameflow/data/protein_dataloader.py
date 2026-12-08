@@ -37,7 +37,9 @@ class ProteinData(LightningDataModule):
     def val_dataloader(self):
         return DataLoader(
             self._valid_dataset,
-            sampler=DistributedSampler(self._valid_dataset, shuffle=False),
+            # [FrameFlow-Lab] Single device support
+            sampler=DistributedSampler(self._valid_dataset, shuffle=False) if
+                dist.is_initialized() else None,
             num_workers=2,
             prefetch_factor=2,
             persistent_workers=True,
@@ -69,11 +71,13 @@ class LengthBatcher:
         super().__init__()
         self._log = logging.getLogger(__name__)
         if num_replicas is None:
-            self.num_replicas = dist.get_world_size()
+            # [FrameFlow-Lab] Single device support
+            self.num_replicas = dist.get_world_size() if dist.is_initialized() else 1
         else:
             self.num_replicas = num_replicas
         if rank is None:
-            self.rank = dist.get_rank()
+            # [FrameFlow-Lab] Single device support
+            self.rank = dist.get_rank() if dist.is_initialized() else 0
         else:
             self.rank = rank
 
@@ -155,4 +159,5 @@ class LengthBatcher:
         return iter(self.sample_order)
 
     def __len__(self):
-        return len(self.sample_order)
+        # [FrameFlow-Lab] Made valid before first iteration
+        return self._num_batches

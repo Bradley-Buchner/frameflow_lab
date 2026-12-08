@@ -353,7 +353,7 @@ class FlowModule(LightningModule):
 
     def predict_step(self, batch, batch_idx):
         del batch_idx # Unused
-        device = f'cuda:{torch.cuda.current_device()}'
+        device = self.device  # [FrameFlow-Lab] Change cuda hard-coding
         interpolant = Interpolant(self._infer_cfg.interpolant) 
         interpolant.set_device(device)
 

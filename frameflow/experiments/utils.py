@@ -190,6 +190,8 @@ def dataset_creation(dataset_class, cfg, task):
 
 
 def get_available_device(num_device):
+    if not torch.cuda.is_available():  # [FrameFlow-Lab] Adapt for MPS/CPU on Macbook/laptop
+        return [0]
     return GPUtil.getAvailable(order='memory', limit = 8)[:num_device]
 
 
