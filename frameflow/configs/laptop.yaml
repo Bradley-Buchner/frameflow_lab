@@ -16,6 +16,8 @@ shared:
   num_eval_lengths: 6
 
 experiment:
+  training:
+    aux_loss_weight: 1.0
   num_devices: 1
   ema_decays: [0.99]
   wandb:
@@ -32,6 +34,9 @@ experiment:
   checkpointer:
     monitor: null
     save_top_k: 1
+
+model:
+  fast_ops: true
 
 pdb_dataset:
   csv_path: ../data/work/processed/metadata.csv
