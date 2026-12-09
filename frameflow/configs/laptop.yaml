@@ -20,6 +20,7 @@ experiment:
   ema_decays: [0.99]
   wandb:
     offline: true
+    project: frameflow-lab
   trainer:
     accelerator: mps
     strategy: auto

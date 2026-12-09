@@ -6,6 +6,7 @@ from omegaconf import DictConfig, OmegaConf
 # Pytorch lightning imports
 from pytorch_lightning import LightningDataModule, LightningModule, Trainer, seed_everything
 from pytorch_lightning.loggers.wandb import WandbLogger
+from pytorch_lightning.loggers import CSVLogger
 from pytorch_lightning.trainer import Trainer
 from pytorch_lightning.callbacks import ModelCheckpoint
 from data.datasets import ScopeDataset, PdbDataset
@@ -79,6 +80,8 @@ class Experiment:
         # [FrameFlow-Lab] Implement exponential weight averaging
         if self._exp_cfg.get('ema_decays'):
             callbacks.append(WeightEMA(self._exp_cfg.ema_decays))
+        # [FrameFlow-Lab] Also log metrics to a local CSV
+        logger = True if logger is None else [logger, CSVLogger(save_dir='.', flush_logs_every_n_steps=10)]
         trainer = Trainer(
             **self._exp_cfg.trainer,
             callbacks=callbacks,
