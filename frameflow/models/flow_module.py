@@ -404,10 +404,12 @@ class FlowModule(LightningModule):
             diffuse_mask = torch.ones(1, sample_length, device=device)
 
         # Sample batch
-        atom37_traj, model_traj, _ = interpolant.sample(
-            num_batch, sample_length, self.model,
-            trans_1=trans_1, rotmats_1=rotmats_1, diffuse_mask=diffuse_mask
-        )
+        # [FrameFlow-Lab] Fix noise for the same seed, chain length, and first sample id
+        with _fixed_rng(self._infer_cfg.seed + 1000 * sample_length + sample_ids[0]):
+            atom37_traj, model_traj, _ = interpolant.sample(
+                num_batch, sample_length, self.model,
+                trans_1=trans_1, rotmats_1=rotmats_1, diffuse_mask=diffuse_mask
+            )
 
         bb_trajs = du.to_numpy(torch.stack(atom37_traj, dim=0).transpose(0, 1))
         for i in range(num_batch):
