@@ -4,7 +4,7 @@ import hydra
 from omegaconf import DictConfig, OmegaConf
 
 # Pytorch lightning imports
-from pytorch_lightning import LightningDataModule, LightningModule, Trainer
+from pytorch_lightning import LightningDataModule, LightningModule, Trainer, seed_everything
 from pytorch_lightning.loggers.wandb import WandbLogger
 from pytorch_lightning.trainer import Trainer
 from pytorch_lightning.callbacks import ModelCheckpoint
@@ -111,6 +111,8 @@ def main(cfg: DictConfig):
         OmegaConf.set_struct(cfg.model, True)
         log.info(f'Loaded warm start config from {warm_start_cfg_path}')
 
+    # [FrameFlow-Lab] Use same experiment seed
+    seed_everything(cfg.experiment.seed, workers=True)
     exp = Experiment(cfg=cfg)
     exp.train()
 

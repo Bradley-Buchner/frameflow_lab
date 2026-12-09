@@ -27,6 +27,7 @@ class ProteinData(LightningDataModule):
                 metadata_csv=self._train_dataset.csv,
                 rank=rank,
                 num_replicas=num_replicas,
+                seed=self.sampler_cfg.get('seed', 123),  # [FrameFlow-Lab] Was hard-coded before
             ),
             num_workers=num_workers,
             prefetch_factor=None if num_workers == 0 else self.loader_cfg.prefetch_factor,
