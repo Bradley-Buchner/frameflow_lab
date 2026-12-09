@@ -331,6 +331,16 @@ class PdbDataset(BaseDataset):
         # Process clusters
         self.raw_csv = pd.read_csv(self.dataset_cfg.csv_path)
         metadata_csv = self._filter_metadata(self.raw_csv)
+
+        # [FrameFlow-Lab] Hold out whole PDB entries as a validation set
+        frac = self.dataset_cfg.get('holdout_frac', 0.0)
+        if frac > 0:
+            # Keep CATH domains together (several share the same PDB entry)
+            pdb_id = metadata_csv.pdb_name.str[:4]
+            held = pdb_id.drop_duplicates().sample(
+                frac=frac, random_state=self.dataset_cfg.get('holdout_seed', 123)).tolist()
+            metadata_csv = metadata_csv[pdb_id.isin(held) != is_training]
+
         metadata_csv = metadata_csv.sort_values(
             'modeled_seq_len', ascending=False)
 

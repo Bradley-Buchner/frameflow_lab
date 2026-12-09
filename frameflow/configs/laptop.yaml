@@ -32,6 +32,8 @@ experiment:
 
 pdb_dataset:
   csv_path: ../data/work/processed/metadata.csv
+  holdout_frac: 0.05
+  holdout_seed: 123
   filter:
     min_num_res: 20
     max_num_res: 80
