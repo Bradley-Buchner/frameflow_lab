@@ -4,6 +4,7 @@ import os
 import time
 import numpy as np
 import hydra
+from hydra.core.hydra_config import HydraConfig
 import torch
 import GPUtil
 import pytorch_lightning as pl
@@ -32,6 +33,10 @@ class EvalRunner:
         # Set-up config.
         OmegaConf.set_struct(cfg, False)
         OmegaConf.set_struct(ckpt_cfg, False)
+        # [FrameFlow-Lab] Support for fast_ops
+        if HydraConfig.initialized() and any(o.lstrip('+').startswith('model.fast_ops=')
+                                             for o in HydraConfig.get().overrides.task):
+            ckpt_cfg.model.pop('fast_ops', None)
         cfg = OmegaConf.merge(cfg, ckpt_cfg)
         cfg.experiment.checkpointer.dirpath = './'
         self._cfg = cfg

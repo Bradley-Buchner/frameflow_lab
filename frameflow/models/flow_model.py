@@ -19,10 +19,12 @@ class FlowModel(nn.Module):
         self.node_feature_net = NodeFeatureNet(model_conf.node_features)
         self.edge_feature_net = EdgeFeatureNet(model_conf.edge_features)
 
+        fast_ops = model_conf.get('fast_ops', False)
+
         # Attention trunk
         self.trunk = nn.ModuleDict()
         for b in range(self._ipa_conf.num_blocks):
-            self.trunk[f'ipa_{b}'] = ipa_pytorch.InvariantPointAttention(self._ipa_conf)
+            self.trunk[f'ipa_{b}'] = ipa_pytorch.InvariantPointAttention(self._ipa_conf, fast_ops=fast_ops)
             self.trunk[f'ipa_ln_{b}'] = nn.LayerNorm(self._ipa_conf.c_s)
             tfmr_in = self._ipa_conf.c_s
             tfmr_layer = torch.nn.TransformerEncoderLayer(
@@ -49,6 +51,7 @@ class FlowModel(nn.Module):
                     node_embed_size=self._ipa_conf.c_s,
                     edge_embed_in=edge_in,
                     edge_embed_out=self._model_conf.edge_embed_size,
+                    fast_ops=fast_ops,
                 )
 
     def forward(self, input_feats):

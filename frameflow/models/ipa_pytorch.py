@@ -20,6 +20,7 @@ import torch
 import math
 from scipy.stats import truncnorm
 import torch.nn as nn
+from torch.nn import functional as F
 from typing import Optional, Callable, List, Sequence
 from openfold.utils.rigid_utils import Rigid
 from data import all_atom
@@ -206,6 +207,17 @@ class StructureModuleTransition(nn.Module):
         return s
 
 
+# [FrameFlow-Lab] Support for model.fast_ops -> prevents unnecessary tensor building
+def sq_point_dists_matmul(q_pts, k_pts, origin):
+    q, k = [(p - origin[..., None, None, None, :]).transpose(-4, -3).flatten(-2) for p in (q_pts, k_pts)]
+    d2 = q.square().sum(-1)[..., :, None] + k.square().sum(-1)[..., None, :] - 2 * (q @ k.transpose(-1, -2))
+    return permute_final_dims(d2, (1, 2, 0))[..., None]
+
+def point_value_sum_matmul(a, v_pts):
+    out = a @ v_pts.transpose(-4, -3).flatten(-2)
+    return permute_final_dims(out.unflatten(-1, v_pts.shape[-2:]), (2, 0, 1))
+
+
 class EdgeTransition(nn.Module):
     def __init__(
             self,
@@ -213,10 +225,13 @@ class EdgeTransition(nn.Module):
             node_embed_size,
             edge_embed_in,
             edge_embed_out,
+            fast_ops=False,
             num_layers=2,
             node_dilation=2
         ):
         super(EdgeTransition, self).__init__()
+
+        self.fast_ops = fast_ops
 
         bias_embed_size = node_embed_size // node_dilation
         self.initial_embed = Linear(
@@ -233,6 +248,8 @@ class EdgeTransition(nn.Module):
     def forward(self, node_embed, edge_embed):
         node_embed = self.initial_embed(node_embed)
         batch_size, num_res, _ = node_embed.shape
+        if self.fast_ops:
+            return self._forward_split(node_embed, edge_embed)
         edge_bias = torch.cat([
             torch.tile(node_embed[:, :, None, :], (1, 1, num_res, 1)),
             torch.tile(node_embed[:, None, :, :], (1, num_res, 1, 1)),
@@ -247,6 +264,24 @@ class EdgeTransition(nn.Module):
         )
         return edge_embed
 
+    # [FrameFlow-Lab] Same output as forward but faster -> each residue's features are multiplied once,
+    # instead of once per pair.
+    def _forward_split(self, node_embed, edge_embed):
+        batch_size, num_res, c_node = node_embed.shape
+        first = self.trunk[0]
+        w_pair, w_i, w_j = first.weight.split([edge_embed.shape[-1], c_node, c_node], dim=1)
+        hidden = F.linear(edge_embed, w_pair, first.bias)
+        hidden = hidden + F.linear(node_embed, w_i)[:, :, None, :]
+        hidden = hidden + F.linear(node_embed, w_j)[:, None, :, :]
+        hidden = hidden.reshape(batch_size * num_res**2, -1)
+        for layer in list(self.trunk)[1:]:
+            hidden = layer(hidden)
+        parts = [edge_embed, node_embed[:, :, None, :].expand(-1, -1, num_res, -1),
+                 node_embed[:, None, :, :].expand(-1, num_res, -1, -1)]
+        residual = torch.cat(parts, dim=-1).reshape(batch_size * num_res**2, -1)
+        out = self.layer_norm(self.final_layer(hidden + residual))
+        return out.reshape(batch_size, num_res, num_res, -1)
+
 
 class InvariantPointAttention(nn.Module):
     """
@@ -257,6 +292,7 @@ class InvariantPointAttention(nn.Module):
         ipa_conf,
         inf: float = 1e5,
         eps: float = 1e-8,
+        fast_ops: bool = False,
     ):
         """
         Args:
@@ -275,6 +311,7 @@ class InvariantPointAttention(nn.Module):
         """
         super(InvariantPointAttention, self).__init__()
         self._ipa_conf = ipa_conf
+        self.fast_ops = fast_ops
 
         self.c_s = ipa_conf.c_s
         self.c_z = ipa_conf.c_z
@@ -404,11 +441,15 @@ class InvariantPointAttention(nn.Module):
         a += (math.sqrt(1.0 / 3) * permute_final_dims(b, (2, 0, 1)))
 
         # [*, N_res, N_res, H, P_q, 3]
-        pt_displacement = q_pts.unsqueeze(-4) - k_pts.unsqueeze(-5)
-        pt_att = pt_displacement ** 2
+        if self.fast_ops:
+            centre = (r.get_trans() * mask[..., None]).sum(-2) / mask.sum(-1, keepdim=True).clamp(min=1)
+            pt_att = sq_point_dists_matmul(q_pts, k_pts, centre.detach())
+        else:
+            pt_displacement = q_pts.unsqueeze(-4) - k_pts.unsqueeze(-5)
+            pt_att = pt_displacement ** 2
 
-        # [*, N_res, N_res, H, P_q]
-        pt_att = sum(torch.unbind(pt_att, dim=-1))
+            # [*, N_res, N_res, H, P_q]
+            pt_att = sum(torch.unbind(pt_att, dim=-1))
         head_weights = self.softplus(self.head_weights).view(
             *((1,) * len(pt_att.shape[:-2]) + (-1, 1))
         )
@@ -442,13 +483,16 @@ class InvariantPointAttention(nn.Module):
         o = flatten_final_dims(o, 2)
 
         # [*, H, 3, N_res, P_v] 
-        o_pt = torch.sum(
-            (
-                a[..., None, :, :, None]
-                * permute_final_dims(v_pts, (1, 3, 0, 2))[..., None, :, :]
-            ),
-            dim=-2,
-        )
+        if self.fast_ops:
+            o_pt = point_value_sum_matmul(a, v_pts)
+        else:
+            o_pt = torch.sum(
+                (
+                        a[..., None, :, :, None]
+                        * permute_final_dims(v_pts, (1, 3, 0, 2))[..., None, :, :]
+                ),
+                dim=-2,
+            )
 
         # [*, N_res, H, P_v, 3]
         o_pt = permute_final_dims(o_pt, (2, 0, 3, 1))
