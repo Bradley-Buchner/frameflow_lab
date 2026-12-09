@@ -17,6 +17,7 @@ shared:
 
 experiment:
   num_devices: 1
+  ema_decays: [0.99]
   wandb:
     offline: true
   trainer:

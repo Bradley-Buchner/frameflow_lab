@@ -12,6 +12,7 @@ from data.datasets import ScopeDataset, PdbDataset
 from data.protein_dataloader import ProteinData
 from models.flow_module import FlowModule
 from experiments import utils as eu
+from experiments.ema import WeightEMA
 import wandb
 
 log = eu.get_pylogger(__name__)
@@ -75,6 +76,9 @@ class Experiment:
                 flat_cfg = dict(eu.flatten_dict(cfg_dict))
                 if isinstance(logger.experiment.config, wandb.sdk.wandb_config.Config):
                     logger.experiment.config.update(flat_cfg)
+        # [FrameFlow-Lab] Implement exponential weight averaging
+        if self._exp_cfg.get('ema_decays'):
+            callbacks.append(WeightEMA(self._exp_cfg.ema_decays))
         trainer = Trainer(
             **self._exp_cfg.trainer,
             callbacks=callbacks,
