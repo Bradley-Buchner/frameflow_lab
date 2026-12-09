@@ -21,6 +21,26 @@ from data import residue_constants
 from experiments import utils as eu
 from pytorch_lightning.loggers.wandb import WandbLogger
 
+import contextlib
+
+
+@contextlib.contextmanager
+def _fixed_rng(seed):
+    """[FrameFlow-Lab] Fix random noise for a given seed, then restore prior
+    random states."""
+    mps = torch.mps.get_rng_state() if torch.backends.mps.is_available() else None
+    cuda = torch.cuda.get_rng_state_all() if torch.cuda.is_available() else None
+    saved = (torch.get_rng_state(), np.random.get_state(), random.getstate())
+    torch.manual_seed(seed); np.random.seed(seed); random.seed(seed)
+    try:
+        yield
+    finally:
+        torch.set_rng_state(saved[0]); np.random.set_state(saved[1]); random.setstate(saved[2])
+        if mps is not None:
+            torch.mps.set_rng_state(mps)
+        if cuda is not None:
+            torch.cuda.set_rng_state_all(cuda)
+
 
 class FlowModule(LightningModule):
 
@@ -199,16 +219,18 @@ class FlowModule(LightningModule):
         num_batch, num_res = res_mask.shape
         diffuse_mask = batch['diffuse_mask']
         csv_idx = batch['csv_idx']
-        atom37_traj, _, _ = self.interpolant.sample(
-            num_batch,
-            num_res,
-            self.model,
-            trans_1=batch['trans_1'],
-            rotmats_1=batch['rotmats_1'],
-            diffuse_mask=diffuse_mask,
-            chain_idx=batch['chain_idx'],
-            res_idx=batch['res_idx'],
-        )
+        # [FrameFlow-Lab] Make every validation step start from the same noise
+        with _fixed_rng(123 + batch_idx):
+            atom37_traj, _, _ = self.interpolant.sample(
+                num_batch,
+                num_res,
+                self.model,
+                trans_1=batch['trans_1'],
+                rotmats_1=batch['rotmats_1'],
+                diffuse_mask=diffuse_mask,
+                chain_idx=batch['chain_idx'],
+                res_idx=batch['res_idx'],
+            )
         samples = atom37_traj[-1].numpy()
         batch_metrics = []
         for i in range(num_batch):
