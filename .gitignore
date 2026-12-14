@@ -5,3 +5,4 @@ __pycache__/
 .venv-fold/
 /data/work/
 /data/cath_s40_mini/*.pdb
+/results/
