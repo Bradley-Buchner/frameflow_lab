@@ -7,6 +7,33 @@ This project trains a small version of FrameFlow (Yim et al., 2023)–a publishe
 ## Abstract
 Since the release of ProteinMPNN and RFdiffusion in 2022 and 2023, the field of computational protein design has grown rapidly. Where earlier models focused mostly on generating backbones, newer models can now design all-atom structures, functional active sites and a much larger range of biomolecular interactions. Critically, much of this growth has relied on improvements to GPUs and the buildout of large-scale compute, leaving many models and their evaluations hard to reproduce without at least similar access. This accessibility problem is slowly fading, however, thanks to improvements in small-scale compute and software. But, an important question remains: without access to large-scale compute, what research in computational protein design can you really do? Guided by that question, this project set out with two goals: (1) train and evaluate a capable protein backbone generator from scratch at “laptop scale” using SE(3) flow matching via FrameFlow, and (2) use that same model to explore and reproduce other contributions to the field, starting with Proteina-style fold-class conditioning. The resulting model, albeit much weaker than the published version of FrameFlow, a consequence of being trained on fewer data, less diverse data, and for less time, generated designable backbones at a meaningful rate of 36%. Published FrameFlow generates designable backbones at a rate of 92%. With respect to the second goal, work toward it is currently under way. 
 
+## Usage
+
+For a notebook-style walkthrough of results, see `baseline/explore.ipynb`.
+
+Run these from the repository root (needs an Apple Silicon Mac with Python 3.11).
+
+Setting up the environments and downloading the weights:
+
+```sh
+sh scripts/setup_env.sh
+sh scripts/download_weights.sh
+```
+
+Sampling one 70-residue backbone from the published weights version of FrameFlow, which writes a PDB file under `frameflow/inference_outputs/`:
+
+```sh
+cd frameflow
+PYTHONPATH=. PYTORCH_ENABLE_MPS_FALLBACK=1 WANDB_MODE=disabled ../.venv/bin/python experiments/inference_se3_flows.py \
+    'inference.samples.length_subset=[70]' inference.samples.samples_per_length=1
+```
+
+Training a small model from scratch. The arguments are a name, a seed, and a number of steps:
+
+```sh
+sh scripts/prepare_data.sh
+sh scripts/train.sh my-model 123 24000
+```
 
 ## Credits and licenses
 This project is not affiliated with or endorsed by Microsoft or FrameFlow's authors. The code in `frameflow/` comes from [microsoft/protein-frame-flow](https://github.com/microsoft/protein-frame-flow) (licensed under [MIT](frameflow/LICENSE)), and includes code from [OpenFold](https://github.com/aqlaboratory/openfold) (licensed under [Apache 2.0](LICENSES/Apache-2.0.txt)). 
