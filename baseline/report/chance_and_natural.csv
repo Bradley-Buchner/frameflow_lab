@@ -1,0 +1,4 @@
+rung,backbones,median_scrmsd,q25_scrmsd,q75_scrmsd,share_under_1A,share_under_2A,share_under_3A,share_under_4A
+chance,334,10.09,8.33,11.61,0.000,0.000,0.003,0.006
+natural chains with 8 sequences,52,1.42,0.74,3.33,0.423,0.596,0.731,0.846
+natural chains with own sequence,52,1.87,0.86,4.36,0.327,0.577,0.673,0.712

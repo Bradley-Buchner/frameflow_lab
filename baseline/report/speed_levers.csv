@@ -1,0 +1,7 @@
+lever,applies_to,before,after,unit
+fast_ops,training step,0.769846,0.41411149999999997,seconds per step (median)
+8 sequences folded as one batch,folding,7.858840727392817,4.941053991293302,seconds per fold on the CPU
+folding without chunking,folding,7.858840727392817,6.834720178885618,seconds per fold on the CPU
+GPU folding trunk,folding,7.858840727392817,2.2229395781566077,"seconds per fold at batch 1, CPU against GPU trunk"
+one recycle instead of three,folding,6.4476249999999995,3.418425,seconds per fold
+batch of 8 in sampling,sampling,298.0,164.0,seconds for 90 backbones at 100 steps

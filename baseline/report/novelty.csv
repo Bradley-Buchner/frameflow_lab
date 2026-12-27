@@ -1,0 +1,5 @@
+set,queried,no_hit,mean_pdb_tm_with_hits,mean_pdb_tm_no_hit_as_0.30,median_pdb_tm,sd_pdb_tm
+24k-1,33,1,0.65,0.64,0.67,0.107
+24k-2,31,1,0.667,0.655,0.665,0.096
+24k-3,32,2,0.65,0.628,0.62,0.112
+published,83,0,0.66,0.66,0.66,0.091

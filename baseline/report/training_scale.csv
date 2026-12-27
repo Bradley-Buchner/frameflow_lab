@@ -1,0 +1,6 @@
+setting,published,mine
+optimizer steps,142657,24000
+"examples per step, upper limit",512,16
+parameters,16779012,11258116
+training chains,19275,1866
+sequence clusters,3881,1866
