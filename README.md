@@ -1,6 +1,6 @@
 # FrameFlow-Lab
 
-**An exploration into machine learning for computational protein design.**
+**An exploration of machine learning for computational protein design.**
 
 This project trains a small version of FrameFlow (Yim et al., 2023)–a published model that generates protein backbones via SE(3) flow matching–on a laptop in a data- and compute-scarce setting, compares it to the published version, and modifies it to explore recent contributions to the field of computational protein design.
 
